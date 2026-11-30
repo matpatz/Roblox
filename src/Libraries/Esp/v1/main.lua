@@ -214,18 +214,60 @@ local function ResolveLocation(Name, Definition)
     return Location
 end
 
+-- Anchors are normally BaseParts, but a "Head" child can be a Model wrapping the
+-- part, so resolve a world position instead of trusting .Position.
+local function GetAnchorPosition(Anchor)
+    local Kind = typeof(Anchor)
+    if Kind == "Vector3" then
+        return Anchor
+    elseif Kind == "CFrame" then
+        return Anchor.Position
+    elseif Kind ~= "Instance" then
+        return nil
+    elseif Anchor:IsA("BasePart") then
+        return Anchor.Position
+    elseif Anchor:IsA("Attachment") then
+        return Anchor.WorldPosition
+    elseif Anchor:IsA("Model") then
+        return Anchor:GetPivot().Position
+    end
+
+    return nil
+end
+
+-- Other scripts in the executor black-box the camera methods, and a bad hook raises
+-- "Unable to cast Instance to Vector3". Everything printed here is visible to
+-- LogService, so a failed projection just means "draw nothing this frame".
+local function ProjectPoint(ViewCamera, Point)
+    if not Point then
+        return nil, false
+    end
+
+    local Success, Screen, OnScreen = pcall(ViewCamera.WorldToViewportPoint, ViewCamera, Point)
+    if not Success or not Screen then
+        return nil, false
+    end
+
+    return Screen, OnScreen
+end
+
 -- Screen-space bounds of the target's bounding box, plus the projected anchor
 -- points the tracer / name / quad / health use.
 local function GetModelCorners(ViewCamera, Model, RootPart, TopPart)
-    local RootPosition, RootOnScreen = ViewCamera:WorldToViewportPoint(RootPart.Position)
-    local TopPosition, TopOnScreen = ViewCamera:WorldToViewportPoint(TopPart.Position)
+    local RootPosition, RootOnScreen = ProjectPoint(ViewCamera, GetAnchorPosition(RootPart))
+    local TopPosition, TopOnScreen = ProjectPoint(ViewCamera, GetAnchorPosition(TopPart))
+    if not RootPosition or not TopPosition then
+        return false
+    end
 
     local ModelCFrame, ModelSize
     if Model:IsA("BasePart") then
         ModelCFrame = Model.CFrame
         ModelSize = Model.Size
-    else
+    elseif Model:IsA("Model") then
         ModelCFrame, ModelSize = Model:GetBoundingBox()
+    else
+        ModelCFrame, ModelSize = CFrame.new(RootPosition), Vector3.new(4, 6, 4)
     end
 
     -- Points behind the camera project mirrored, so only keep the ones in front.
@@ -238,8 +280,8 @@ local function GetModelCorners(ViewCamera, Model, RootPart, TopPart)
             HalfSize.Y * Sign.Y,
             HalfSize.Z * Sign.Z
         ))
-        local Position = ViewCamera:WorldToViewportPoint(Corner)
-        if Position.Z > 0 then
+        local Position = ProjectPoint(ViewCamera, Corner)
+        if Position and Position.Z > 0 then
             MinX = math.min(MinX, Position.X)
             MinY = math.min(MinY, Position.Y)
             MaxX = math.max(MaxX, Position.X)
@@ -272,7 +314,7 @@ local function GetJointPositions(Character)
 
     local Positions = {}
     for Name, Part in next, Parts do
-        if Part then
+        if Part and Part:IsA("BasePart") then
             Positions[Name] = Part.Position
         end
     end
@@ -785,8 +827,8 @@ function Target:Update(Context)
                 Sign.Y * Size.Y / 2,
                 Sign.Z * Size.Z / 2
             )).Position
-            local V2, OnScreen = ViewCamera:WorldToViewportPoint(WorldPos)
-            Points2D[Index] = { Vector2.new(V2.X, V2.Y), OnScreen }
+            local V2, OnScreen = ProjectPoint(ViewCamera, WorldPos)
+            Points2D[Index] = if V2 then { Vector2.new(V2.X, V2.Y), OnScreen } else { Vector2.new(0, 0), false }
             if OnScreen then
                 OnScreenAny = true
             end
@@ -841,7 +883,10 @@ function Target:Update(Context)
             if not Position then
                 return nil, false
             end
-            local V, OnScreen = ViewCamera:WorldToViewportPoint(Position)
+            local V, OnScreen = ProjectPoint(ViewCamera, Position)
+            if not V then
+                return nil, false
+            end
             return Vector2.new(V.X, V.Y), OnScreen
         end
 

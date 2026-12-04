@@ -1,6 +1,8 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-
 const API = '/api/v1/misc/pollinations';
+// Chats live in the browser — this app has no database.
+const STORE_KEY  = 'poll:convs';
+const KEY_STORE  = 'poll:key';
+const ACTIVE_KEY = 'poll:active';
 const $ = (id) => document.getElementById(id);
 const marked    = window.marked || null;
 const DOMPurify = window.DOMPurify || null;
@@ -12,89 +14,9 @@ const MAX_FILE_BYTES    = 5 * 1024 * 1024;   // per-file upload cap
 // Capabilities per model id (text is always assumed). Gates non-text uploads
 // and drives the model tooltip in the composer.
 const CAP_LABELS = { text: 'Text', vision: 'Images', audio: 'Audio', video: 'Video', search: 'Search', thinking: 'Thinking', tools: 'Tools' };
-const MODEL_CAPS = {
-  openai: ['vision'],
-  'openai-fast': [],
-  deepseek: ['thinking'],
-  'nova-fast': [],
-  'qwen-coder': [],
-  glm: ['vision', 'thinking'],
-  'glm-5.3': ['vision', 'thinking'],
-  minimax: [],
-  'gpt-5.6-luna': ['vision', 'thinking'],
-  grok: ['vision', 'thinking'],
-  'openai-large': ['vision', 'thinking'],
-  'perplexity-fast': ['search'],
-  'grok-large': ['vision', 'thinking'],
-  kimi: ['vision', 'thinking'],
-  'z-ai/glm-5.3-flash': ['vision', 'thinking'],
-  nova: ['thinking'],
-  'qwen-safety': [],
-  midijourney: [],
-  'kimi-k3': ['vision'],
-  'deepseek-pro': ['thinking'],
-  'gemini-fast': ['vision', 'audio'],
-  'gpt-oss': ['thinking'],
-  'gpt-5.6-sol': ['vision', 'thinking'],
-  'midijourney-large': [],
-  'perplexity-reasoning': ['search', 'thinking'],
-  'nemotron-3.5-lightning': ['thinking'],
-  'gpt-5.4-mini': ['vision'],
-  llama: [],
-  'gpt-5.6-terra': ['vision', 'thinking'],
-  'command-a-plus': ['tools'],
-  mistral: ['vision'],
-  'muse-glimmer': ['vision'],
-  'deepseek/deepseek-v4-flash-vision-exp': ['vision', 'thinking'],
-  'gpt-5.4': ['vision', 'thinking'],
-  'kimi-code': ['vision', 'thinking'],
-  perplexity: ['search'],
-  'qwen3.8-2.4t-a95b': ['thinking'],
-  'gemini-flash-lite-3.5': ['vision', 'audio', 'thinking'],
-  gemini: ['vision', 'audio', 'video', 'thinking'],
-  'grok-4.6': ['vision', 'thinking'],
-  gemma: ['vision'],
-  'mistral-large': ['vision'],
-  claude: ['vision'],
-  'gemini-search': ['vision', 'audio', 'search'],
-  'claude-fast': ['vision'],
-  'qwen3.7-flash': ['vision', 'thinking'],
-  'qwen-vision': ['vision'],
-  'gemma-4-31b': ['vision', 'thinking'],
-  'claude-large': ['vision', 'thinking'],
-  laguna: ['thinking'],
-  'claude-sonnet-5': ['vision', 'thinking'],
-  'gemini-3-flash': ['vision', 'audio', 'thinking'],
-  'gemini-large': ['vision', 'audio', 'video', 'thinking'],
-  'claude-fable-5': ['vision', 'thinking'],
-  'llama-scout': ['vision'],
-  'qwen-large': ['vision'],
-  'mistral-small-3.2': [],
-  'anthropic/claude-fable-5.1': ['vision', 'thinking'],
-  'google/gemini-3.8-flash': ['vision', 'audio', 'video', 'thinking'],
-  'mimo-v2.5': ['vision', 'thinking'],
-  'step-flash': ['vision', 'thinking'],
-  'openai/gpt-6-astra': ['vision', 'thinking'],
-  'qwen3.8-27b': ['vision', 'thinking'],
-  'muse-spark-1.2': [],
-  'qwen3.8-max': ['vision', 'thinking'],
-  'qwen-vision-pro': ['vision', 'thinking'],
-  'llama-maverick': ['vision'],
-  'qwen-coder-large': [],
-  'mimo-v2.5-pro': ['vision', 'thinking'],
-  mercury: [],
-  'step-3.5-flash': ['thinking'],
-  'claude-opus-4.7': ['vision', 'thinking'],
-  'claude-opus-4.6': ['vision', 'thinking'],
-  inkling: ['vision', 'audio', 'thinking'],
-  longcat: ['thinking'],
-  'qwen3.7-max': [],
-  'thinkingmachines/inkling': ['vision', 'audio', 'thinking'],
-  nemotron: ['thinking'],
-  'qwen/qwen3.8-max-0902': ['vision', 'thinking'],
-  'inception/mercury-2.5-preview': ['thinking'],
-  'minimax-m2.7': []
-};
+// Model capabilities come from the API (`GET ?type=models`); this starts empty
+// and is filled once the model list loads.
+let MODEL_CAPS = {};
 
 const modelCaps = (id) => ['text', ...(MODEL_CAPS[id] || [])];
 
@@ -136,11 +58,8 @@ const el = {
   chatMsg:      $('chatMsg'),
   authMsg:      $('authMsg'),
   form:         $('authForm'),
-  email:        $('email'),
-  password:     $('password'),
+  accessKey:    $('accessKey'),
   submit:       $('authSubmit'),
-  tabLogin:     $('tabLogin'),
-  tabSignup:    $('tabSignup'),
   sidebar:      $('sidebar'),
   newChatBtn:   $('newChatBtn'),
   historyList:  $('historyList'),
@@ -162,15 +81,12 @@ const EMPTY_HTML = `
     <p>Send a message to start the conversation.</p>
   </div>`;
 
-let supabase = null;
-let session  = null;
+let key      = null;
+let convs    = {};       // local conversations, mirrored to localStorage
 let busy     = false;
-let mode     = 'login';
 let convId   = null;
 let MODELS   = [];
 let activeConv   = null; // conversation currently displayed
-let loadSeq      = 0;
-let abortCtl     = null;
 let pendingFiles = [];   // files staged in the composer
 
 const setMsg = (n, text = '', error = false) => {
@@ -178,18 +94,40 @@ const setMsg = (n, text = '', error = false) => {
   n.classList.toggle('error', error && !!text);
 };
 const scrollBottom = () => (el.messages.scrollTop = el.messages.scrollHeight);
-const authHeaders = () => (session ? { Authorization: `Bearer ${session.access_token}` } : {});
+const authHeaders = () => (key ? { Authorization: `Bearer ${key}` } : {});
 
-const setMode = (next) => {
-  mode = next;
-  el.tabLogin.classList.toggle('active', mode === 'login');
-  el.tabSignup.classList.toggle('active', mode === 'signup');
-  el.submit.textContent = mode === 'login' ? 'Log in' : 'Create account';
-  setMsg(el.authMsg);
+const loadStore = () => {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; }
+};
+
+// Persist chats locally. If storage is full, drop attachment payloads so the
+// text history survives rather than losing everything.
+const saveStore = () => {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(convs));
+    return;
+  } catch {}
+  try {
+    const slim = {};
+    for (const [id, c] of Object.entries(convs)) {
+      slim[id] = {
+        ...c,
+        messages: (c.messages || []).map((m) => ({
+          ...m,
+          attachments: (m.attachments || []).map(({ data, ...rest }) => rest)
+        }))
+      };
+    }
+    localStorage.setItem(STORE_KEY, JSON.stringify(slim));
+    convs = slim;
+    toast('Storage full — saved chat text only');
+  } catch {
+    toast('Storage full — could not save chat');
+  }
 };
 
 const renderAuth = () => {
-  const authed = !!session;
+  const authed = !!key;
   el.authView.classList.toggle('hidden', authed);
   el.chatView.classList.toggle('hidden', !authed);
   el.sidebar.classList.toggle('hidden', !authed);
@@ -200,8 +138,8 @@ const renderAuth = () => {
   setMsg(el.chatMsg);
 
   if (authed) {
-    el.accountEmail.textContent = session.user?.email || 'Signed in';
-    el.accountAvatar.textContent = (session.user?.email || '?')[0].toUpperCase();
+    el.accountEmail.textContent = 'Signed in';
+    el.accountAvatar.textContent = 'K';
     el.accountBlock.classList.remove('hidden');
   } else {
     el.accountBlock.classList.add('hidden');
@@ -210,45 +148,39 @@ const renderAuth = () => {
 
 const loadModels = async () => {
   try {
-    const d = await (await fetch('MODELS.json')).json();
-    if (Array.isArray(d)) return d;
+    const res = await fetch(`${API}?type=models`, { headers: authHeaders() });
+    if (res.ok) {
+      const list = (await res.json())?.data;
+      if (Array.isArray(list) && list.length) return list;
+    }
   } catch {}
-  return [{ label: 'GPT-5.4 Nano', id: 'openai' }];
+  return [{ label: 'GPT-5.4 Nano', id: 'openai/gpt-5.4-nano', caps: ['vision'] }];
 };
 
 const submitAuth = async (e) => {
   e.preventDefault();
-  const email = el.email.value.trim();
-  const password = el.password.value;
-  if (!email || !password) return;
-  if (!supabase) {
-    setMsg(el.authMsg, 'Still connecting — try again in a moment.', true);
-    return;
-  }
+  const candidate = el.accessKey.value.trim();
+  if (!candidate) return;
 
   el.submit.disabled = true;
+  setMsg(el.authMsg, 'Checking…');
   try {
-    if (mode === 'signup') {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: `${window.location.origin}/pollinations` }
-      });
-      if (error) throw error;
-      if (!data.session) {
-        setMode('login');
-        setMsg(el.authMsg,
-          'Account created. Check your inbox for a confirmation link before logging in.'
-        );
-        return;
-      }
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+    const res = await fetch(API, { headers: { Authorization: `Bearer ${candidate}` } });
+    if (res.status === 401) {
+      setMsg(el.authMsg, 'Invalid access key.', true);
+      return;
     }
-    el.password.value = '';
-  } catch (err) {
-    setMsg(el.authMsg, err.message || 'Something went wrong', true);
+    if (!res.ok) {
+      setMsg(el.authMsg, 'Server error — try again.', true);
+      return;
+    }
+    key = candidate;
+    try { localStorage.setItem(KEY_STORE, key); } catch {}
+    el.accessKey.value = '';
+    setMsg(el.authMsg);
+    startSession();
+  } catch {
+    setMsg(el.authMsg, 'Network error — try again.', true);
   } finally {
     el.submit.disabled = false;
   }
@@ -620,85 +552,45 @@ document.addEventListener('contextmenu', (e) => {
   if (!e.target.closest('.history-item')) closeMenu();
 });
 
-const loadConversations = async () => {
-  try {
-    const res = await fetch(API, { headers: authHeaders() });
-    if (!res.ok) {
-      const j = await res.json().catch(() => null);
-      setMsg(el.chatMsg, j?.error?.message || 'Could not load chats.', true);
-      return;
-    }
-    const list = (await res.json())?.data || [];
-    el.historyList.innerHTML = '';
-    for (const c of list) addConversation(c.id, c.title);
-    if (activeConv) { markActive(activeConv); return; }
-    if (list.length) {
-      let saved = '';
-      try { saved = sessionStorage.getItem('poll:conv') || ''; } catch {}
-      const found = saved ? list.find((c) => c.id === saved) : null;
-      openConversation(found ? found.id : list[0].id);
-    } else {
-      showEmpty();
-    }
-  } catch {
-    setMsg(el.chatMsg, 'Could not load chats.', true);
+const loadConversations = () => {
+  el.historyList.innerHTML = '';
+  const list = Object.values(convs).sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
+  for (const c of list) addConversation(c.id, c.title);
+  if (activeConv && convs[activeConv]) { markActive(activeConv); return; }
+  if (list.length) {
+    let saved = '';
+    try { saved = sessionStorage.getItem(ACTIVE_KEY) || ''; } catch {}
+    openConversation(saved && convs[saved] ? saved : list[0].id);
+  } else {
+    showEmpty();
   }
 };
 
-const openConversation = async (id) => {
+const openConversation = (id) => {
+  const conv = convs[id];
+  if (!conv) return;
   if (id === activeConv) return; // already showing — don't wipe a live stream
   activeConv = id;
   convId = id;
   markActive(id);
-  showEmpty();
+  clearMessages();
+  const msgs = conv.messages || [];
+  for (const m of msgs) {
+    addMessage(m.role === 'assistant' ? 'assistant' : 'user', m.text ?? m.content ?? '', m.attachments || []);
+  }
+  if (!msgs.length) showEmpty();
   setMsg(el.chatMsg);
   saveState();
-  const seq = ++loadSeq;
-  if (abortCtl) abortCtl.abort();
-  abortCtl = new AbortController();
-  try {
-    const res = await fetch(`${API}?conv=${encodeURIComponent(id)}`, {
-      headers: authHeaders(),
-      signal: abortCtl.signal
-    });
-    if (seq !== loadSeq) return; // a newer open took over
-    if (!res.ok) {
-      const j = await res.json().catch(() => null);
-      setMsg(el.chatMsg, j?.error?.message || 'Could not open chat.', true);
-      return;
-    }
-    const list = (await res.json())?.data || [];
-    if (seq !== loadSeq) return;
-    clearMessages();
-    for (const m of list) addMessage(m.role === 'assistant' ? 'assistant' : 'user', m.content || '', m.attachments || []);
-    scrollBottom();
-  } catch (err) {
-    if (err?.name === 'AbortError') return;
-    setMsg(el.chatMsg, 'Could not open chat.', true);
-  }
 };
 
-const removeConversation = async (id) => {
-  try {
-    const res = await fetch(`${API}?conv=${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      headers: authHeaders()
-    });
-    if (!res.ok) {
-      const j = await res.json().catch(() => null);
-      setMsg(el.chatMsg, j?.error?.message || 'Delete failed.', true);
-      return;
-    }
-    el.historyList.querySelector(`.history-item[data-id="${id}"]`)?.remove();
-    if (convId === id) newChat();
-  } catch {
-    setMsg(el.chatMsg, 'Delete failed.', true);
-  }
+const removeConversation = (id) => {
+  delete convs[id];
+  saveStore();
+  el.historyList.querySelector(`.history-item[data-id="${id}"]`)?.remove();
+  if (convId === id) newChat();
 };
 
 const newChat = () => {
-  if (abortCtl) { abortCtl.abort(); abortCtl = null; }
-  loadSeq++;
   convId = null;
   activeConv = null;
   showEmpty();
@@ -737,7 +629,7 @@ const readSSE = async (res, onMsg) => {
 
 const send = async () => {
   const text = el.input.value.trim();
-  if ((!text && !pendingFiles.length) || busy || !session) return;
+  if ((!text && !pendingFiles.length) || busy || !key) return;
 
   // Reject files the selected model can't handle.
   const caps = modelCaps(el.modelSelect.value || 'openai');
@@ -777,6 +669,20 @@ const send = async () => {
   if (inline.length) prompt = [prompt, inline.join('\n')].filter(Boolean).join('\n\n');
   if (!prompt) prompt = 'Files attached below.';
 
+  if (!convId || !convs[convId]) {
+    convId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    convs[convId] = {
+      id: convId,
+      title: (text || prompt).replace(/\s+/g, ' ').trim().slice(0, 60) || 'New chat',
+      updated_at: new Date().toISOString(),
+      messages: []
+    };
+    addConversation(convId, convs[convId].title, true);
+    markActive(convId);
+  }
+  activeConv = convId;
+  const history = convs[convId].messages.map((m) => ({ role: m.role, content: m.content || m.text || '' }));
+
   busy = true;
   el.sendBtn.disabled = true;
   setMsg(el.chatMsg);
@@ -801,7 +707,7 @@ const send = async () => {
       body: JSON.stringify({
         message: prompt,
         model: el.modelSelect.value || 'openai',
-        conversation_id: convId || undefined,
+        history,
         attachments: attachments.length ? attachments : undefined
       })
     });
@@ -810,16 +716,7 @@ const send = async () => {
       throw new Error(json?.error?.message || 'Request failed');
     }
     await readSSE(res, (obj) => {
-      if (obj.conv) {
-        // New chat was created server-side — register it in the sidebar.
-        if (!convId || convId !== obj.conv.id) {
-          convId = obj.conv.id;
-          activeConv = obj.conv.id;
-          addConversation(obj.conv.id, obj.conv.title, true);
-          markActive(convId);
-          saveState();
-        }
-      } else if (obj.error) {
+      if (obj.error) {
         setMsg(el.chatMsg, obj.error, true);
       } else if (obj.content) {
         if (!received) { setBubbleContent(botBubble, ''); received = true; }
@@ -838,6 +735,14 @@ const send = async () => {
     setMsg(el.chatMsg, err.message || 'Network error', true);
   } finally {
     if (!received) setBubbleContent(botBubble, '(no response)');
+    const now = new Date().toISOString();
+    const conv = convs[convId];
+    if (conv) {
+      conv.messages.push({ role: 'user', content: prompt, text, attachments: cards, created_at: now });
+      if (acc.trim()) conv.messages.push({ role: 'assistant', content: acc, text: acc, created_at: now });
+      conv.updated_at = now;
+      saveStore();
+    }
     busy = false;
     el.sendBtn.disabled = false;
     el.input.focus();
@@ -847,7 +752,7 @@ const send = async () => {
 const saveState = () => {
   try {
     sessionStorage.setItem('poll:draft', el.input.value);
-    sessionStorage.setItem('poll:conv', convId || '');
+    sessionStorage.setItem(ACTIVE_KEY, convId || '');
   } catch {}
 };
 
@@ -862,55 +767,62 @@ const restoreDraft = () => {
   } catch {}
 };
 
-const init = async () => {
-  setMode('login');
-
+const initModels = async () => {
   MODELS = await loadModels();
-  for (const { label, id } of MODELS) {
+  MODEL_CAPS = {};
+  el.modelSelect.innerHTML = '';
+  for (const { label, id, caps } of MODELS) {
+    MODEL_CAPS[id] = Array.isArray(caps) ? caps : [];
     const opt = document.createElement('option');
     opt.value = id;
     opt.textContent = label;
     el.modelSelect.appendChild(opt);
   }
+  const pref = MODELS.find((m) => m.id === 'openai/gpt-5.4-nano') || MODELS.find((m) => /^openai\//.test(m.id));
+  if (pref) el.modelSelect.value = pref.id;
   renderCaps();
+};
 
-  let cfg = {};
-  try {
-    cfg = (await (await fetch(`${API}?type=config`)).json())?.data || {};
-  } catch {}
+const startSession = async () => {
+  convs = loadStore();
+  renderAuth();
+  loadConversations();
+  await initModels();
+};
 
-  if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
-    renderAuth();
-    setMsg(el.authMsg, 'Server config unavailable — check the API env/logs.', true);
-    return;
+const init = async () => {
+  try { key = localStorage.getItem(KEY_STORE) || null; } catch { key = null; }
+  if (key) {
+    // Drop a stale key (e.g. rotated secret) so the form comes back.
+    try {
+      const res = await fetch(API, { headers: authHeaders() });
+      if (res.status === 401) {
+        key = null;
+        try { localStorage.removeItem(KEY_STORE); } catch {}
+      }
+    } catch {}
   }
 
-  supabase = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
-  session = (await supabase.auth.getSession()).data?.session || null;
-
-  supabase.auth.onAuthStateChange((_e, next) => {
-    session = next;
-    renderAuth();
-    if (next) {
-      loadConversations();
-    } else {
-      activeConv = null;
-      convId = null;
-      showEmpty();
-    }
-  });
-
   renderAuth();
-  if (session) loadConversations();
+  if (key) await startSession();
+  else setMsg(el.authMsg, 'Enter your access key to continue.');
   restoreDraft();
 };
 
-el.tabLogin.onclick = () => setMode('login');
-el.tabSignup.onclick = () => setMode('signup');
 el.form.onsubmit = submitAuth;
 el.sendBtn.onclick = send;
 el.newChatBtn.onclick = newChat;
-el.logoutBtn.onclick = () => { if (supabase) supabase.auth.signOut(); };
+el.logoutBtn.onclick = () => {
+  key = null;
+  try { localStorage.removeItem(KEY_STORE); } catch {}
+  convs = {};
+  activeConv = null;
+  convId = null;
+  el.historyList.innerHTML = '';
+  showEmpty();
+  renderAuth();
+  setMsg(el.authMsg, 'Enter your access key to continue.');
+};
 el.attachBtn.onclick = () => el.fileInput.click();
 el.fileInput.onchange = () => {
   handleFiles(el.fileInput.files);

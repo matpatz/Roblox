@@ -56,15 +56,9 @@
     <!-- Auth view -->
     <div id="authView" class="auth-wrapper hidden">
       <div class="card">
-        <div class="tabs">
-          <button id="tabLogin"  class="tab active" type="button">Log in</button>
-          <button id="tabSignup" class="tab"        type="button">Sign up</button>
-        </div>
-        <form id="authForm" autocomplete="on">
-          <label for="email">Email</label>
-          <input id="email" name="email" type="email" required placeholder="you@example.com">
-          <label for="password">Password</label>
-          <input id="password" name="password" type="password" required minlength="6" placeholder="••••••••">
+        <form id="authForm" autocomplete="off">
+          <label for="accessKey">Access key</label>
+          <input id="accessKey" name="accessKey" type="password" required placeholder="••••••••">
           <button id="authSubmit" type="submit">Continue</button>
         </form>
         <p id="authMsg" class="msg"></p>

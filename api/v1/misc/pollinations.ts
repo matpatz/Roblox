@@ -1,89 +1,73 @@
-// @ts-nocheck
-// Long-lived, streaming proxy to Pollinations + per-user conversations.
-// Not a classic serverless function — it holds a stream open, run on Fluid compute.
+﻿// @ts-nocheck
+// Stateless streaming proxy to Pollinations. No database: the client keeps its
+// own chat history locally and replays it with every request.
 //
-// GET ?type=config   public supabase config for the client
-// GET                 (auth) list this user's conversations
-// GET ?conv=<id>      (auth) messages in one conversation
-// POST                (auth) send a message (creates a conversation if none given)
-// DELETE ?conv=<id>   (auth) delete a conversation and its messages
+// Auth: every request carries `Authorization: Bearer <POLLINATIONS_ACCESS_KEY>`
+//       — the single access key stored as a Vercel env secret.
 //
-// Uses its own supabase project (NOT the roblox one):
-// POLLINATIONS, POLLINATIONS_SUPABASE_URL,
-// POLLINATIONS_SUPABASE_SERVICE_ROLE_KEY, POLLINATIONS_SUPABASE_ANON_KEY
+// GET   auth check — returns { ok: true }
+// POST  { message, model?, temperature?, attachments?, history? } -> SSE stream
 
-import { createClient } from '@supabase/supabase-js';
 import { handler, successResponse } from '../../_lib/response.js';
 import { handleOptions } from '../../_lib/cors.js';
 import { ApiError } from '../../_lib/errors.js';
-import { gzipSync, gunzipSync } from 'node:zlib';
+import { timingSafeEqual } from 'node:crypto';
 
 export const config = { runtime: 'nodejs' };
 
 const POLL_URL = 'https://gen.pollinations.ai/text';
 const POLL_CHAT_URL = 'https://gen.pollinations.ai/v1/chat/completions';
+const MODELS_URL = 'https://gen.pollinations.ai/text/models';
+const MODELS_TTL = 5 * 60 * 1000;
 const DEFAULT_MODEL = 'openai';
-const TITLE_MODEL = 'openai';
 const CONTEXT = 20;
-const MAX_MSG = 40000000; // added two zeros (undo)
+const MAX_MSG = 40000000;
 const MAX_ATTACH_BYTES = 5 * 1024 * 1024; // per-file attachment cap (raw bytes)
 const MAX_ATTACH_COUNT = 20;
 
-// Message `content` is compressed at rest with Node's built-in zlib (gzip → base64),
-// stored in the TEXT column under a `~z:` marker. Every non-empty value is compressed
-// so nothing lands in the DB as plaintext. Empty strings are left as-is.
-const Z = '~z:';
-// Legacy marker for rows written with lz-string — read-only so old chats still load.
-const LZ = '~lz:';
-function pack(content) {
-  if (typeof content !== 'string' || !content) return content;
-  return Z + gzipSync(Buffer.from(content, 'utf8'), { level: 9 }).toString('base64');
+let modelsCache = null;
+let modelsAt = 0;
+
+function toModel(m) {
+  const inputs = Array.isArray(m.input_modalities) ? m.input_modalities : [];
+  const caps = Array.isArray(m.capabilities) ? m.capabilities : [];
+  const out = [];
+  if (inputs.includes('image')) out.push('vision');
+  if (inputs.includes('audio')) out.push('audio');
+  if (inputs.includes('video')) out.push('video');
+  if (caps.includes('web_search')) out.push('search');
+  if (caps.includes('reasoning') || m.reasoning === true) out.push('thinking');
+  if (caps.includes('tool_calling') || m.tools === true) out.push('tools');
+  return { id: m.name, label: m.title || m.name, caps: out };
 }
 
-async function unpack(content) {
-  if (typeof content !== 'string') return content;
-  if (content.startsWith(Z)) {
-    try {
-      return gunzipSync(Buffer.from(content.slice(Z.length), 'base64')).toString('utf8');
-    } catch {
-      return content; // corrupt/undecodable — surface raw rather than fail the read
-    }
-  }
-  if (content.startsWith(LZ)) {
-    // Old lz-string rows (pre-zlib): decompress lazily so they stay readable.
-    try {
-      const m = await import('lz-string');
-      const lib = m?.decompressFromBase64 ? m : m?.default;
-      if (!lib) return content;
-      const d = lib.decompressFromBase64(content.slice(LZ.length));
-      return d !== null && d !== undefined ? d : content;
-    } catch {
-      return content;
-    }
-  }
-  return content;
+// Chat-capable official models: text category and reachable from both the plain
+// /text and the OpenAI-compatible /v1/chat/completions endpoints we proxy to.
+function isChatModel(m) {
+  const eps = Array.isArray(m.supported_endpoints) ? m.supported_endpoints : [];
+  return m.category === 'text' && !m.community && eps.includes('/text') && eps.includes('/v1/chat/completions');
 }
 
-// Attachments are embedded in `content` (no separate column/migration needed):
-// user messages with files are stored as `~a:` + JSON { text, attachments }.
-const A = '~a:';
-
-function packUserContent(message, attachments) {
-  if (!attachments || !attachments.length) return pack(message);
-  return pack(A + JSON.stringify({ text: message, attachments }));
-}
-
-async function unpackMessage(content) {
-  const raw = await unpack(content);
-  if (typeof raw === 'string' && raw.startsWith(A)) {
-    try {
-      const o = JSON.parse(raw.slice(A.length));
-      if (o && typeof o.text === 'string') {
-        return { content: o.text, attachments: Array.isArray(o.attachments) ? o.attachments : null };
-      }
-    } catch {}
+// Model list + capabilities straight from Pollinations, cached per instance.
+async function listModels() {
+  if (modelsCache && Date.now() - modelsAt < MODELS_TTL) return modelsCache;
+  let r;
+  try {
+    r = await fetch(MODELS_URL, { headers: { Authorization: `Bearer ${process.env.POLLINATIONS}` } });
+  } catch {
+    throw new ApiError(502, 'Failed to load models');
   }
-  return { content: raw, attachments: null };
+  if (!r.ok) throw new ApiError(502, `Failed to load models (${r.status})`);
+  const raw = await r.json().catch(() => null);
+  const list = (Array.isArray(raw) ? raw : [])
+    .filter(isChatModel)
+    .map(toModel)
+    .filter((m) => m.id);
+  if (!list.length) throw new ApiError(502, 'Failed to load models');
+  list.sort((a, b) => a.label.localeCompare(b.label));
+  modelsCache = list;
+  modelsAt = Date.now();
+  return list;
 }
 
 function parseBody(req) {
@@ -95,142 +79,26 @@ function parseBody(req) {
   }
 }
 
-// Insert a chat message.
-async function insertMessage(row) {
-  const { error } = await db().from('chat_messages').insert(row);
-  return error;
+function safeEqual(a, b) {
+  const ab = Buffer.from(String(a));
+  const bb = Buffer.from(String(b));
+  return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
-// KV-backed rate limiting; lazy import + swallowed failures so missing KV never breaks the chat.
-async function limit(key, { limit, window: secs }) {
-  try {
-    const { kv } = await import('@vercel/kv');
-    const k = `poll:${key}:${Math.floor(Date.now() / (secs * 1000))}`;
-    const count = await kv.incr(k);
-    if (count === 1) await kv.expire(k, secs);
-    if (count > limit) throw new ApiError(429, 'Too many requests');
-  } catch (err) {
-    if (err instanceof ApiError) throw err;
-  }
+function requireKey(req) {
+  const expected = process.env.POLLINATIONS_ACCESS_KEY || '';
+  if (!expected) throw new ApiError(500, 'Server access key is not configured');
+  const token = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token || !safeEqual(token, expected)) throw new ApiError(401, 'Invalid access key');
 }
 
-function ip(req) {
-  const fwd = req.headers?.['x-forwarded-for'];
-  const raw = Array.isArray(fwd) ? fwd[0] : (fwd || '');
-  const left = raw.split(',')[0].trim();
-  return /^\d{1,3}(?:\.\d{1,3}){3}$/.test(left) ? left : 'unknown';
-}
-
-let client;
-function db() {
-  if (!client) {
-    client = createClient(
-      process.env.POLLINATIONS_SUPABASE_URL,
-      process.env.POLLINATIONS_SUPABASE_SERVICE_ROLE_KEY,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    );
-  }
-  return client;
-}
-
-async function getUser(req) {
-  const token = (req.headers?.authorization || '').replace(/^Bearer\s+/i, '');
-  if (!token) throw new ApiError(401, 'Sign in required');
-  const { data, error } = await db().auth.getUser(token);
-  if (error || !data?.user) throw new ApiError(401, 'Invalid or expired session');
-  return data.user;
-}
-
-async function listConversations(userId) {
-  const { data, error } = await db()
-    .from('conversations')
-    .select('id, title, updated_at')
-    .eq('user_id', userId)
-    .order('updated_at', { ascending: false });
-  if (error) throw new ApiError(500, 'Failed to load chats');
-  return data || [];
-}
-
-async function findConversation(userId, convId) {
-  const { data, error } = await db()
-    .from('conversations')
-    .select('id, title')
-    .eq('id', convId)
-    .eq('user_id', userId)
-    .maybeSingle();
-  if (error) throw new ApiError(500, 'Failed to load chat');
-  return data || null;
-}
-
-async function messagesFor(convId) {
-  const { data, error } = await db()
-    .from('chat_messages')
-    .select('id, role, content, created_at')
-    .eq('conversation_id', convId)
-    .order('created_at', { ascending: true })
-    .limit(200);
-  if (error) throw new ApiError(500, 'Failed to load messages');
-  return Promise.all(
-    (data || []).map(async (m) => {
-      const { content, attachments } = await unpackMessage(m.content);
-      return { ...m, content, attachments };
-    })
-  );
-}
-
-async function deleteConversation(userId, convId) {
-  const conv = await findConversation(userId, convId);
-  if (!conv) throw new ApiError(404, 'Chat not found');
-  await db().from('chat_messages').delete().eq('conversation_id', convId);
-  const { error } = await db().from('conversations').delete().eq('id', convId);
-  if (error) throw new ApiError(500, 'Delete failed');
-}
-
-async function generateTitle(text) {
-  try {
-    const r = await fetch(POLL_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${process.env.POLLINATIONS}`
-      },
-      body: JSON.stringify({
-        model: TITLE_MODEL,
-        messages: [
-          { role: 'system', content: 'Write a short chat title, 2 to 5 words. No quotes, no period. Reply with only the title.' },
-          { role: 'user', content: text }
-        ],
-        stream: false,
-        temperature: 0.4
-      })
-    });
-    if (!r.ok) return null;
-    const raw = ((await r.text()) || '').trim();
-    let title = raw;
-    if (raw && (raw[0] === '{' || raw[0] === '[')) {
-      try {
-        const o = JSON.parse(raw);
-        const c = o?.choices?.[0]?.message?.content ?? o?.content;
-        if (typeof c === 'string') title = c;
-      } catch {}
-    }
-    title = title.replace(/["'\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
-    return title || null;
-  } catch {
-    return null;
-  }
-}
-
-async function createConversation(userId, firstMessage) {
-  const generated = await generateTitle(firstMessage);
-  const title = generated || firstMessage.slice(0, 40) || 'New chat';
-  const { data, error } = await db()
-    .from('conversations')
-    .insert({ user_id: userId, title })
-    .select('id, title')
-    .single();
-  if (error) throw new ApiError(500, 'Failed to create chat');
-  return data;
+// The client replays its local history. Only role + content matter upstream.
+function normalizeHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((m) => m && typeof m === 'object' && typeof m.content === 'string' && m.content.trim())
+    .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }))
+    .slice(-CONTEXT);
 }
 
 // The client only sends images for vision-capable models. Vision lives on the
@@ -264,7 +132,7 @@ function extractThinking(j) {
   return null;
 }
 
-async function chat(req, res, userId) {
+async function chat(req, res) {
   const body = parseBody(req);
   const message = typeof body.message === 'string' ? body.message.trim() : '';
   if (!message) throw new ApiError(400, 'Message is required');
@@ -291,32 +159,12 @@ async function chat(req, res, userId) {
     if (clean.length) attachments = clean;
   }
 
-  await limit(`u:${userId}`, { limit: 20, window: 60 });
-  await limit(`u:${userId}`, { limit: 400, window: 86400 });
-
-  // Resolve (or create) the conversation this message belongs to.
-  let conv;
-  const given = typeof body.conversation_id === 'string' ? body.conversation_id.trim() : '';
-  if (given) {
-    conv = await findConversation(userId, given);
-    if (!conv) throw new ApiError(404, 'Chat not found');
-  } else {
-    conv = await createConversation(userId, message);
-  }
-  const convId = conv.id;
-
   const images = imageAttachments(attachments);
-  const past = await messagesFor(convId);
   const upstream = [
     { role: 'system', content: 'You are a helpful assistant.' },
-    ...past.slice(-CONTEXT).map((m) => ({ role: m.role, content: m.content })),
+    ...normalizeHistory(body.history),
     { role: 'user', content: buildUserContent(message, images) }
   ];
-
-  const userRow = { user_id: userId, conversation_id: convId, role: 'user', content: await packUserContent(message, attachments), model };
-  const saveErr = await insertMessage(userRow);
-  if (saveErr) throw new ApiError(500, 'Failed to save message');
-  await db().from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', convId);
 
   let up;
   try {
@@ -346,34 +194,9 @@ async function chat(req, res, userId) {
   const emit = (o) => res.write(`data: ${JSON.stringify(o)}\n\n`);
   let out = '';
   let usage = null;
-  let saved = false;
   let finished = false;
 
-  // Persist the assistant reply BEFORE ending the response so the serverless
-  // runtime can't freeze the function right after `res.end()` and drop the save.
-  // Idempotent (the catch path calls it again for partial output) and never
-  // throws, so a DB hiccup can't turn a successful reply into "Stream failed".
-  const saveReply = async () => {
-    if (saved || !out.trim()) return;
-    saved = true;
-    try {
-      const { error } = await insertMessage({
-        user_id: userId,
-        conversation_id: convId,
-        role: 'assistant',
-        content: await pack(out.trim()),
-        model
-      });
-      if (error) console.error('Failed to save reply:', error.message);
-      await db().from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', convId);
-    } catch (e) {
-      console.error('Failed to save reply:', e?.message || e);
-    }
-  };
-
   try {
-    emit({ conv: { id: convId, title: conv.title } });
-
     if (!up.body || !(up.headers.get('content-type') || '').includes('text/event-stream')) {
       // Non-streaming response: plain text, or a JSON completion to unpack.
       const t = ((await up.text()) || '').trim();
@@ -437,13 +260,11 @@ async function chat(req, res, userId) {
       }
     }
     finished = true;
-    await saveReply();
     if (usage) emit({ usage });
     res.write('data: [DONE]\n\n');
     res.end();
   } catch (err) {
     console.error('Stream failed:', err?.message || err);
-    await saveReply(); // save partial output (idempotent)
     if (!finished) {
       try { emit({ error: 'Stream failed' }); } catch {}
     }
@@ -455,41 +276,14 @@ async function handler_fn(req, res) {
   if (req.method === 'OPTIONS') return handleOptions(req, res);
 
   if (req.method === 'GET') {
-    if (req.query?.type === 'config') {
-      await limit(`ip:${ip(req)}`, { limit: 60, window: 60 });
-      return successResponse(res, req, {
-        supabaseUrl: process.env.POLLINATIONS_SUPABASE_URL || '',
-        supabaseAnonKey: process.env.POLLINATIONS_SUPABASE_ANON_KEY || '',
-        defaultModel: DEFAULT_MODEL
-      });
-    }
-    const user = await getUser(req);
-    await limit(`u:${user.id}`, { limit: 120, window: 60 });
-    if (req.query?.conv) {
-      const conv = await findConversation(user.id, req.query.conv);
-      if (!conv) throw new ApiError(404, 'Chat not found');
-      return successResponse(res, req, await messagesFor(req.query.conv));
-    }
-    return successResponse(res, req, await listConversations(user.id));
+    requireKey(req);
+    if (req.query?.type === 'models') return successResponse(res, req, await listModels());
+    return successResponse(res, req, { ok: true, defaultModel: DEFAULT_MODEL });
   }
 
   if (req.method === 'POST') {
-    const user = await getUser(req);
-    try {
-      await chat(req, res, user.id);
-    } catch (err) {
-      if (err instanceof ApiError) throw err;
-      console.error('Chat crashed:', err?.stack || err);
-      throw new ApiError(500, `Chat failed: ${err?.message || err}`);
-    }
-    return;
-  }
-
-  if (req.method === 'DELETE') {
-    const user = await getUser(req);
-    if (!req.query?.conv) throw new ApiError(400, 'Missing chat id');
-    await deleteConversation(user.id, req.query.conv);
-    return successResponse(res, req, { deleted: true });
+    requireKey(req);
+    return chat(req, res);
   }
 
   throw new ApiError(405, 'Method not allowed');

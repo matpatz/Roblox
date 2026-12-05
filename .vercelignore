@@ -3,11 +3,7 @@
 .vercel
 node_modules
 __pycache__
-workspace
-tests
+supabase
 scripts-util
-libraries
 Scripts
-key-system-ignore
 schema
-src/games

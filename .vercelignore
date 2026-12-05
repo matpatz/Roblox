@@ -1,0 +1,13 @@
+.history
+.wrangler
+.vercel
+node_modules
+__pycache__
+workspace
+tests
+scripts-util
+libraries
+Scripts
+key-system-ignore
+schema
+src/games

@@ -14,18 +14,10 @@ const REWRITES = {
 	"/stats": "/src/frontend/stats.html",
 	"/setup": "/src/frontend/setup.html",
 	"/key-system": "/src/frontend/key-system/index.html",
-	"/calculator/": "/src/frontend/calculator/index.html",
-	"/pollinations/": "/src/frontend/pollinations/index.html",
 };
-
-// Served from their own subpath because their HTML uses relative asset links.
-const DIR_REWRITES = ["/calculator/", "/pollinations/"];
 
 // Mirrors the "redirects" block in vercel.json.
-const REDIRECTS = {
-	"/calculator": "/calculator/",
-	"/pollinations": "/pollinations/",
-};
+const REDIRECTS = {};
 
 // Mirrors the "headers" block in vercel.json.
 const SECURITY_HEADERS = {
@@ -57,11 +49,7 @@ export default {
 };
 
 function resolveAssetPath(pathname) {
-	if (pathname in REWRITES) return REWRITES[pathname];
-	for (const prefix of DIR_REWRITES) {
-		if (pathname.startsWith(prefix) && pathname.length > prefix.length) return "/src/frontend" + pathname;
-	}
-	return pathname;
+	return REWRITES[pathname] ?? pathname;
 }
 
 async function proxyApi(request, url, env) {

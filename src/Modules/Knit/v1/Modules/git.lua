@@ -33,6 +33,20 @@ function git.clone(script: string, module: string?)
     local path = if module then `{script}/{module}` else script
     local prefix = `{ROOT}/{path}/`
 
+    -- bundled: every file is already in __voltex.sources, so list them from there
+    -- instead of one tree request plus one request per file
+    if __voltex then
+        local cloned = {}
+
+        for source in __voltex.sources do
+            if source:sub(1, #prefix) == prefix then
+                cloned[source:sub(#prefix + 1, -5)] = true
+            end
+        end
+
+        return cloned
+    end
+
     -- one request for the whole repo instead of one per folder,
     -- github only gives us 60 api calls an hour unauthenticated
     local body = httpget(`https://api.github.com/repos/{OWNER}/{REPO}/git/trees/{BRANCH}?recursive=1`)

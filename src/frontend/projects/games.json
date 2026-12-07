@@ -6,6 +6,7 @@
     "updated": "10 months ago",
     "tags": ["Functional", "Undetected"],
     "loadstring": "shared.script = \"games/Answer-Or-Die\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 4234745929,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/11966456877/Answer-or-Die",
     "playButtonText": "Play on Roblox"
@@ -17,6 +18,7 @@
     "updated": "2 days ago",
     "tags": ["Functional", "Undetected"],
     "loadstring": "shared.script = \"games/Block-Puzzle\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 5372679817,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/15564827526/Block-Puzzle",
     "playButtonText": "Play on Roblox"
@@ -28,6 +30,7 @@
     "updated": "4 months ago",
     "tags": ["Functional", "Undetected"],
     "loadstring": "shared.script = \"games/Catch-And-Tame\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9091133975,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/96645548064314/Catch-And-Tame",
     "playButtonText": "Play on Roblox"
@@ -39,6 +42,7 @@
     "updated": "2 weeks ago",
     "tags": ["Functional", "Undetected", "First Script for a game"],
     "loadstring": "shared.script = \"games/catastrophia\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 450749276,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/1087852616/CATASTROPHIA-Survive",
     "playButtonText": "Play on Roblox"
@@ -50,6 +54,7 @@
     "updated": "5 months ago",
     "tags": ["Functional", "Undetected"],
     "loadstring": "shared.script = \"games/Escape-Tsunami-for-Brainrots\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9363735110,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/131623223084840/Escape-Tsunami-For-Brainrots",
     "playButtonText": "Play on Roblox"
@@ -61,6 +66,7 @@
     "updated": "2 weeks ago",
     "tags": ["Functional", "Undetected"],
     "loadstring": "shared.script = \"games/Guess-The-Flag-Or-Die\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 7706772290,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/88817068170433/Guess-the-Country-Flag-or-Die",
     "playButtonText": "Play on Roblox"
@@ -72,6 +78,7 @@
     "updated": "5 months ago",
     "tags": ["Functional", "Undetected"],
     "loadstring": "shared.script = \"games/Heavy-Metal\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9372999284,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/74669489500088/Heavy-Rust",
     "playButtonText": "Play on Roblox"
@@ -83,6 +90,7 @@
     "updated": "2 months ago",
     "tags": ["Functional", "Undetected"],
     "loadstring": "shared.script = \"games/Idle-Blocks\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9855960089,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/101759436219635/Idle-Blocks",
     "playButtonText": "Play on Roblox"
@@ -94,6 +102,7 @@
     "updated": "2 months ago",
     "tags": ["Functional", "Undetected"],
     "loadstring": "shared.script = \"games/Kick-a-Lucky-Block-for-Brainrots\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 10004244222,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/89469502395769/Kick-a-Lucky-Block",
     "playButtonText": "Play on Roblox"
@@ -105,6 +114,7 @@
     "updated": "2 weeks ago",
     "tags": ["Functional", "Undetected", "Open Source"],
     "loadstring": "shared.script = \"games/Lucky-Blocks-Battleground\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 279565647,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/662417684/LUCKY-BLOCKS-Battlegrounds",
     "playButtonText": "Play on Roblox"
@@ -116,6 +126,7 @@
     "updated": "last month",
     "tags": ["Functional", "Undetected", "Key System"],
     "loadstring": "shared.script = \"games/Operation-One\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 8307114974,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/72920620366355/Operation-One",
     "playButtonText": "Play on Roblox"
@@ -127,6 +138,7 @@
     "updated": "last month",
     "tags": ["Functional", "Undetected", "Open Source"],
     "loadstring": "shared.script = \"games/Teen-Titan-Battleground\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 1111698561,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/3082002798/T-Titans-Battlegrounds",
     "playButtonText": "Play on Roblox"
@@ -138,6 +150,7 @@
     "updated": "3 months ago",
     "tags": ["Functional", "Undetected", "Open Source"],
     "loadstring": "shared.script = \"games/Titan-Warfare\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 2323699743,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/6297822481/Titan-Warfare",
     "playButtonText": "Play on Roblox"
@@ -148,6 +161,7 @@
     "description": "Auto Max Age",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Age-Every-Click\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 7896346755,
     "buttonText": "Get Script"
   },
   {
@@ -156,6 +170,7 @@
     "description": "Auto Minigame",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Be-a-Beggar\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 8305240030,
     "buttonText": "Get Script"
   },
   {
@@ -164,6 +179,7 @@
     "description": "Auto Coins & XP",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Blade-Spin\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9412214742,
     "buttonText": "Get Script"
   },
   {
@@ -172,6 +188,7 @@
     "description": "Autofarm",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Build-a-Scam-Empire\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 7640282930,
     "buttonText": "Get Script"
   },
   {
@@ -180,6 +197,7 @@
     "description": "Auto Level & Money",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Clone-Line-Challenge\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9604036556,
     "buttonText": "Get Script"
   },
   {
@@ -188,6 +206,7 @@
     "description": "Auto Farm",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Dig-to-Earth-Core\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 7468338447,
     "buttonText": "Get Script"
   },
   {
@@ -196,6 +215,7 @@
     "description": "Auto Grow",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Grow-Bigger-Every-Step\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 8185839087,
     "buttonText": "Get Script"
   },
   {
@@ -204,6 +224,7 @@
     "description": "Auto Win",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Horse-Race\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 6707924214,
     "buttonText": "Get Script"
   },
   {
@@ -212,6 +233,7 @@
     "description": "Aimbot, ESP, Teleports",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Hunting-Season\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 1851087906,
     "buttonText": "Get Script"
   },
   {
@@ -220,6 +242,7 @@
     "description": "Auto XP",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Hyper-Speed-Runner\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9485131494,
     "buttonText": "Get Script"
   },
   {
@@ -228,6 +251,7 @@
     "description": "Anti-AFK & Clear Pollution",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Industrialist\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 3448264866,
     "buttonText": "Get Script"
   },
   {
@@ -236,6 +260,7 @@
     "description": "Auto Kill Ducks",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Kill-a-Billion-Ducks\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 10516888336,
     "buttonText": "Get Script"
   },
   {
@@ -244,6 +269,7 @@
     "description": "Auto Money",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Launch-ur-Plane\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 8779657730,
     "buttonText": "Get Script"
   },
   {
@@ -252,6 +278,7 @@
     "description": "Tycoon Auto Farm",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Merge-Soldiers\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 7324604169,
     "buttonText": "Get Script"
   },
   {
@@ -260,6 +287,7 @@
     "description": "Auto Farm & Teleports",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Pickaxe-Swing-Escape\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 10456832990,
     "buttonText": "Get Script"
   },
   {
@@ -268,6 +296,7 @@
     "description": "Autofarm & Teleports",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Speed-vs-Giant\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 10176502031,
     "buttonText": "Get Script"
   },
   {
@@ -276,6 +305,7 @@
     "description": "Auto Steal & Hatch",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Steal-an-Egg\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 10563114921,
     "buttonText": "Get Script"
   },
   {
@@ -284,6 +314,7 @@
     "description": "Auto Jumps & Rebirth",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Step-for-Jumps\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9398567383,
     "buttonText": "Get Script"
   },
   {
@@ -292,6 +323,7 @@
     "description": "Auto Teleport",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Timebomb-Duel\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 4049246711,
     "buttonText": "Get Script"
   },
   {
@@ -300,6 +332,7 @@
     "description": "Aimbot, Triggerbot, ESP",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Trench-War\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 2502424930,
     "buttonText": "Get Script"
   },
   {
@@ -308,6 +341,7 @@
     "description": "Aimbot",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Vagrant\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9224753153,
     "buttonText": "Get Script"
   },
   {
@@ -317,6 +351,7 @@
     "updated": "4 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/100-Waves-Later\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9168386959,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/92371631484540/100-Waves-Later",
     "playButtonText": "Play on Roblox"
@@ -328,6 +363,7 @@
     "updated": "5 days ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Airdrop-Fps\"; loadstring(game:HttpGet(\"https://vtex.win/init/v1/main.lua\"))()",
+    "UniverseId": 10031505426,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/93091759101123/Airdrop-Fps",
     "playButtonText": "Play on Roblox"
@@ -339,6 +375,7 @@
     "updated": "6 days ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Choose-the-Stronger-Anime\"; loadstring(game:HttpGet(\"https://vtex.win/init/v1/main.lua\"))()",
+    "UniverseId": 10759594563,
     "buttonText": "Get Script"
   },
   {
@@ -348,6 +385,7 @@
     "updated": "4 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Collect-Leaves\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 10539411000,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/92637789841354/Collect-Leaves",
     "playButtonText": "Play on Roblox"
@@ -359,6 +397,7 @@
     "updated": "6 hours ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Dmg-Fps\"; loadstring(game:HttpGet(\"https://vtex.win/init/v1/main.lua\"))()",
+    "UniverseId": 10717002748,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/100753254401525/Dmg-Fps",
     "playButtonText": "Play on Roblox"
@@ -370,6 +409,7 @@
     "updated": "6 hours ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Draw-a-perfect-circle\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 5538491784,
     "buttonText": "Get Script"
   },
   {
@@ -379,6 +419,7 @@
     "updated": "12 days ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Flick-Football\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 10582324587,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/79530930758685/Flick-Football",
     "playButtonText": "Play on Roblox"
@@ -390,6 +431,7 @@
     "updated": "4 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Fps-Flick\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 8795154789,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/136801880565837/Fps-Flick",
     "playButtonText": "Play on Roblox"
@@ -401,6 +443,7 @@
     "updated": "3 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Heat-Fps\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9885103184,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/83055872352243/Heat-Fps",
     "playButtonText": "Play on Roblox"
@@ -412,6 +455,7 @@
     "updated": "3 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Hood-Wars\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9434449693,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/116965629608311/Hood-Wars",
     "playButtonText": "Play on Roblox"
@@ -423,6 +467,7 @@
     "updated": "6 days ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Illegal-Soccer\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 10155360168,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/126987974021910/Illegal-Soccer",
     "playButtonText": "Play on Roblox"
@@ -434,6 +479,7 @@
     "updated": "6 days ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Murder-Duels\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9561553764,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/120851538706364/Murder-Duels",
     "playButtonText": "Play on Roblox"
@@ -445,6 +491,7 @@
     "updated": "4 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Naval-Warfare\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 770538576,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/2210085102/Naval-Warfare",
     "playButtonText": "Play on Roblox"
@@ -456,6 +503,7 @@
     "updated": "2 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/No-mans-Land\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 8169992290,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/113859684940866/No-Mans-Land",
     "playButtonText": "Play on Roblox"
@@ -467,6 +515,7 @@
     "updated": "2 weeks ago",
     "tags": ["Functional", "Detected"],
     "loadstring": "shared.script = \"games/Operations-Siege\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 4849157113,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/13997018456/Operations-Siege",
     "playButtonText": "Play on Roblox"
@@ -478,6 +527,7 @@
     "updated": "3 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Pordier-at-War\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 3333234029,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/8791578652/Pordier-at-War",
     "playButtonText": "Play on Roblox"
@@ -489,6 +539,7 @@
     "updated": "3 minutes ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Revenge\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 10628544761,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/131101029195036/Revenge",
     "playButtonText": "Play on Roblox"
@@ -500,6 +551,7 @@
     "updated": "4 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Rocket-Rumble\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9968527241,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/89704645856683/Rocket-Rumble",
     "playButtonText": "Play on Roblox"
@@ -511,6 +563,7 @@
     "updated": "13 days ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Strafe-Fps\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 9187332740,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/109020905733214/Strafe-Fps",
     "playButtonText": "Play on Roblox"
@@ -522,6 +575,7 @@
     "updated": "3 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Strike-Warfare\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 10096155511,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/130404059693601/Strike-Warfare",
     "playButtonText": "Play on Roblox"
@@ -533,6 +587,7 @@
     "updated": "4 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Survive-and-Kill-the-Killers\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 73754455,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/155382109/Survive-and-Kill-the-Killers",
     "playButtonText": "Play on Roblox"
@@ -544,6 +599,7 @@
     "updated": "4 weeks ago",
     "tags": ["Functional", "Open Source"],
     "loadstring": "shared.script = \"games/Trident\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 4620241901,
     "buttonText": "Get Script"
   },
   {
@@ -553,6 +609,7 @@
     "updated": "2 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Unamed-Shooter\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 4914269443,
     "buttonText": "Get Script"
   },
   {
@@ -562,6 +619,7 @@
     "updated": "13 days ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/War-Rivals\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 10465807951,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/121918565917280/War-Rivals",
     "playButtonText": "Play on Roblox"
@@ -573,6 +631,7 @@
     "updated": "4 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Warfare\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 10383565741,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/81748781442029/Warfare",
     "playButtonText": "Play on Roblox"
@@ -584,6 +643,7 @@
     "updated": "4 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Zombie-Rush-Survival\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 10138624079,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/82457571485380/Zombie-Rush-Survival",
     "playButtonText": "Play on Roblox"
@@ -595,6 +655,7 @@
     "updated": "4 weeks ago",
     "tags": ["Functional"],
     "loadstring": "shared.script = \"games/Zombie-Uprising\"; loadstring(game:HttpGet(\"https://vtex.win/init.lua\"))()",
+    "UniverseId": 1709832923,
     "buttonText": "Get Script",
     "playUrl": "https://www.roblox.com/games/4972091010/Zombie-Uprising",
     "playButtonText": "Play on Roblox"

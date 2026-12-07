@@ -3,6 +3,8 @@ The domain: https://vtex.win is the same as this folder
 
 if I didnt tell you to do something dont do it, no stupid ui
 
+If you ever commit with git, dont add yourself as a contributor. Just use the scripts-util/push.ps1 
+
 potassium workspace: C:\Users\$env:USERPROFILE\AppData\Local\Potassium\workspace
     instead of reading the workspace contents with some commandprompt command just use execute_script: listfiles("")
 

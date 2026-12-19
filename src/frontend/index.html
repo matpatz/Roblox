@@ -59,6 +59,17 @@
   </div>
 </section>
 <script>
+/* Adsterra banner is only set up for vtex.win, not the Vercel (voltex.website) deployment. */
+if (location.hostname === 'vtex.win' || location.hostname.endsWith('.vtex.win')) {
+  document.write(
+    '<div class="ad-bar">' +
+    '<script>atOptions = {"key":"b4725f28d339d40020bdf705a1896e6f","format":"iframe","height":50,"width":320,"params":{}};<\/script>' +
+    '<script data-cfasync="false" src="https://bauval.org/22/b4725f28d339d40020bdf705a1896e6f"><\/script>' +
+    '</div>'
+  );
+}
+</script>
+<script>
 fetch('/api/v1/stats')
   .then(function(r) { return r.json(); })
   .then(function(d) {

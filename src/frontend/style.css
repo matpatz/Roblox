@@ -321,6 +321,24 @@ h1 {
   transform: translateY(-2px);
 }
 
+.ad-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  padding: 6px 0;
+  background: rgba(10, 0, 10, 0.92);
+  border-top: 1px solid var(--line);
+}
+
+.ad-bar iframe {
+  display: block;
+  border: 0;
+}
+
 @media (max-width: 480px) {
   .nav { gap: 24px; }
   .links { gap: 20px; }

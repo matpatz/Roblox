@@ -8,6 +8,7 @@ local services = Knit.services
 -- // Services
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const Players = game:GetService("Players")
+const UserInputService = game:GetService("UserInputService")
 
 -- // Modules
 local AimMagnetism = require(ReplicatedStorage:WaitForChild("Extensions"):WaitForChild("AimMagnetism"))
@@ -34,7 +35,9 @@ end)
 local cheat = {
 	Utils = {
         ["Aimbot"] = {},
-        ["Wallbang"] = {}
+        ["Wallbang"] = {},
+        ["FullAuto"] = {},
+        ["Esp"] = {}
 	},
 	Core = {
 
@@ -56,9 +59,20 @@ local config = {
 		Enabled = true,
 		MaxWalls = 6, -- how many blocking parts a single shot keeps piercing
 	},
+	FullAuto = {
+		Enabled = false,
+		NoCooldown = false,
+		Interval = 0.05,
+	},
+	Esp = {
+		Enabled = false,
+		MaxDist = 1000,
+		Options = { "Box", "Name", "Tracer", "Health", "Distance" },
+	},
 }
 
 const Aimbot = Knit.require("Modules/Aimbot", "main")
+const Esp = Knit.require("Libraries/Esp/v1", "main")
 
 -- // Utils
 Utils.GetTargets = function(): { Instance }
@@ -226,6 +240,142 @@ Utils["Wallbang"].Install = function(): number
 	return Installed
 end
 
+-- // Full Auto
+-- the revolver fires once per click from a local `shoot` closure that onAttackInput holds as
+-- an upvalue. keep a reference to that closure and the gun shoots while fire is held, and
+-- zeroing its cooldown upvalue (u10, an os.clock() deadline) removes the 2s wait between shots.
+const FullAuto = {
+	Held = false,
+	Shoot = nil,
+	LastScan = 0,
+}
+
+local function IsFireInput(Input: InputObject): boolean
+	return Input.UserInputType == Enum.UserInputType.MouseButton1
+		or Input.UserInputType == Enum.UserInputType.Touch
+		or Input.KeyCode == Enum.KeyCode.ButtonR2
+end
+
+UserInputService.InputBegan:Connect(function(Input, GameProcessed)
+	if not GameProcessed and IsFireInput(Input) then
+		FullAuto.Held = true
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(Input)
+	if IsFireInput(Input) then
+		FullAuto.Held = false
+	end
+end)
+
+Utils["FullAuto"].Refresh = function()
+	FullAuto.Shoot = nil
+
+	for _, Closure in ipairs(filtergc("function", { Name = "onAttackInput" })) do
+		const Source = debug.info(Closure, "s")
+		if type(Source) ~= "string" or not Source:find("RevolverClient", 1, true) then
+			continue
+		end
+
+		local Equipped, Shoot
+		for _, Value in pairs(getupvalues(Closure)) do
+			if type(Value) == "boolean" then
+				Equipped = Value
+			elseif type(Value) == "function" then
+				Shoot = Value
+			end
+		end
+
+		if Equipped and Shoot then
+			FullAuto.Shoot = Shoot
+			return
+		end
+	end
+end
+
+Utils["FullAuto"].ClearCooldown = function(Shoot: (...any) -> ...any)
+	const Now = os.clock()
+
+	for Index, Value in pairs(getupvalues(Shoot)) do
+		if type(Value) == "number" and Value > Now and Value < Now + 10 then
+			pcall(setupvalue, Shoot, Index, 0)
+		end
+	end
+end
+
+task.spawn(function()
+	while true do
+		task.wait(config.FullAuto.Interval)
+
+		if not (config.FullAuto.Enabled and FullAuto.Held) then
+			continue
+		end
+
+		-- closures are recreated per revolver equip, so refresh every so often
+		if not FullAuto.Shoot or os.clock() - FullAuto.LastScan > 0.5 then
+			FullAuto.LastScan = os.clock()
+			Utils["FullAuto"].Refresh()
+		end
+		if not FullAuto.Shoot then
+			continue
+		end
+
+		if config.FullAuto.NoCooldown then
+			Utils["FullAuto"].ClearCooldown(FullAuto.Shoot)
+		end
+
+		pcall(FullAuto.Shoot)
+	end
+end)
+
+-- // Esp
+const EspOptions = {
+	{ "Box", "ShowBox" },
+	{ "Name", "ShowName" },
+	{ "Held Item", "ShowHeld" },
+	{ "Tracer", "ShowTracer" },
+	{ "Health", "ShowHealth" },
+	{ "Distance", "ShowDistance" },
+	{ "Chams", "ShowChams" },
+	{ "Health Bar", "ShowHealthBar" },
+	{ "Skeleton", "ShowSkeleton" },
+	{ "3D Box", "Show3DBox" },
+	{ "Performance Mode", "PerformanceMode" },
+}
+
+const EspOptionNames = {}
+for _, Option in EspOptions do
+	table.insert(EspOptionNames, Option[1])
+end
+
+-- enemy players + enemy bots/decoys of the running match, same list silent aim filters
+const EspContainers = {
+	Targets = {
+		Location = function(): { Instance }
+			if not config.Esp.Enabled then
+				return {}
+			end
+			return Utils.GetTargets()
+		end,
+		Color = Color3.fromRGB(255, 70, 70),
+	},
+}
+
+Utils["Esp"].Apply = function(Selected: { string })
+	const Enabled = {}
+	for _, Option in Selected do
+		Enabled[Option] = true
+	end
+
+	for _, Option in EspOptions do
+		Esp:SetProperty(Option[2], Enabled[Option[1]] == true)
+	end
+end
+
+Esp:SetContainer(EspContainers)
+Utils["Esp"].Apply(config.Esp.Options)
+Esp:SetProperty("MaxDist", config.Esp.MaxDist)
+
 -- // Silent Aim
 if isfunctionhooked(AimMagnetism.getSecuredScreenPoint) then
 	restorefunction(AimMagnetism.getSecuredScreenPoint)
@@ -288,7 +438,6 @@ const Window = Rayfield:CreateWindow({
 })
 
 const Combat = Window:CreateTab("Combat")
-const a = Window:CreateTab("a")
 
 -- // Silent Aim
 Combat:CreateSection("Silent Aim")
@@ -365,3 +514,96 @@ Combat:CreateSlider({
 		config.Wallbang.MaxWalls = Value
 	end,
 })
+
+-- // Full Auto
+Combat:CreateSection("Full Auto")
+
+Combat:CreateToggle({
+	Name = "Enabled",
+	CurrentValue = config.FullAuto.Enabled,
+	Flag = "FullAutoEnabled",
+	Callback = function(Value)
+		config.FullAuto.Enabled = Value
+
+		if Value then
+			Utils["FullAuto"].Refresh()
+		end
+	end,
+})
+
+Combat:CreateToggle({
+	Name = "No Cooldown",
+	CurrentValue = config.FullAuto.NoCooldown,
+	Flag = "FullAutoNoCooldown",
+	Callback = function(Value)
+		config.FullAuto.NoCooldown = Value
+	end,
+})
+
+-- // Esp
+const EspTab = Window:CreateTab("Esp")
+
+EspTab:CreateSection("Enemies")
+
+EspTab:CreateToggle({
+	Name = "Enabled",
+	CurrentValue = config.Esp.Enabled,
+	Flag = "EspEnabled",
+	Callback = function(Value)
+		config.Esp.Enabled = Value
+
+		if Value then
+			Esp:SetContainer(EspContainers)
+			Utils["Esp"].Apply(config.Esp.Options)
+			Esp:SetProperty("MaxDist", config.Esp.MaxDist)
+			Esp:Enable()
+		else
+			Esp:Disable()
+			Esp:ClearTargets()
+		end
+	end,
+})
+
+EspTab:CreateDropdown({
+	Name = "Esp Settings",
+	Options = EspOptionNames,
+	CurrentOption = table.clone(config.Esp.Options),
+	MultipleOptions = true,
+	Flag = "EspSettings",
+	Callback = function(Selected)
+		config.Esp.Options = Selected
+		Utils["Esp"].Apply(Selected)
+	end,
+})
+
+EspTab:CreateSlider({
+	Name = "Distance",
+	Range = { 50, 2000 },
+	Increment = 50,
+	Suffix = "studs",
+	CurrentValue = config.Esp.MaxDist,
+	Flag = "EspDistance",
+	Callback = function(Value)
+		config.Esp.MaxDist = Value
+		Esp:SetProperty("MaxDist", Value)
+	end,
+})
+
+EspTab:CreateSection("Colors")
+
+const EspColors = {
+	{ "Box", "BoxColor" },
+	{ "Name", "NameColor" },
+	{ "Tracer", "TracerColor" },
+	{ "Chams", "ChamsColor" },
+}
+
+for _, Entry in EspColors do
+	EspTab:CreateColorPicker({
+		Name = Entry[1],
+		Color = Esp[Entry[2]] or Color3.fromRGB(255, 255, 255),
+		Callback = function(Value)
+			Esp:SetProperty(Entry[2], Value)
+		end,
+	})
+end

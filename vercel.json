@@ -10,7 +10,12 @@
     { "source": "/projects/misc.json", "destination": "/src/frontend/projects/misc.json" },
     { "source": "/stats", "destination": "/src/frontend/stats.html" },
     { "source": "/setup", "destination": "/src/frontend/setup.html" },
-    { "source": "/key-system", "destination": "/src/frontend/key-system/index.html" }
+    { "source": "/key-system", "destination": "/src/frontend/key-system/index.html" },
+    {
+      "source": "/src/:path*",
+      "has": [{ "type": "header", "key": "sec-fetch-mode", "value": "navigate" }],
+      "destination": "/gate.html"
+    }
   ],
   "crons": [
     {
@@ -19,6 +24,12 @@
     }
   ],
   "headers": [
+    {
+      "source": "/src/:path*",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [

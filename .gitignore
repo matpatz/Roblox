@@ -4,6 +4,7 @@
 .vscode/
 
 *.env
+.env*
 .dev.vars*
 discord-webhooks.secret.json
 hits.json

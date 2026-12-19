@@ -19,6 +19,10 @@ const REWRITES = {
 // Mirrors the "redirects" block in vercel.json.
 const REDIRECTS = {};
 
+// Mirrors the vercel.json rewrite that gates browser visits to /src/* behind gate.html.
+const GATE_PATH = "/gate.html";
+const RAW_HEADER = "x-voltex-raw";
+
 // Mirrors the "headers" block in vercel.json.
 const SECURITY_HEADERS = {
 	"X-Content-Type-Options": "nosniff",
@@ -40,6 +44,8 @@ export default {
 			return proxyApi(request, url, env);
 		}
 
+		if (shouldGate(request, pathname)) return serveGate(request, url, env);
+
 		const assetPath = resolveAssetPath(pathname);
 		const assetRequest =
 			assetPath === pathname ? request : new Request(new URL(assetPath + url.search, url.origin), request);
@@ -50,6 +56,35 @@ export default {
 
 function resolveAssetPath(pathname) {
 	return REWRITES[pathname] ?? pathname;
+}
+
+function isSrcPath(pathname) {
+	return pathname === "/src" || pathname.startsWith("/src/");
+}
+
+// Browsers navigating a URL send Sec-Fetch-Mode: navigate. Executors fetching
+// with game:HttpGet and gate.html's own raw fetch do not, so they get the file.
+function shouldGate(request, pathname) {
+	if (!isSrcPath(pathname)) return false;
+	if (request.method !== "GET" && request.method !== "HEAD") return false;
+	if (request.headers.get(RAW_HEADER) === "1") return false;
+
+	const mode = request.headers.get("sec-fetch-mode");
+	if (mode) return mode === "navigate";
+
+	const accept = request.headers.get("accept") || "";
+	const userAgent = request.headers.get("user-agent") || "";
+	return userAgent.includes("Mozilla") && accept.includes("text/html");
+}
+
+async function serveGate(request, url, env) {
+	const gateRequest = new Request(url.origin + GATE_PATH, { method: request.method, headers: request.headers });
+	const response = await env.ASSETS.fetch(gateRequest);
+	const headers = new Headers(response.headers);
+	headers.set("Content-Type", "text/html; charset=utf-8");
+	headers.set("Cache-Control", "no-store");
+
+	return withSecurityHeaders(new Response(response.body, { status: response.status, statusText: response.statusText, headers }));
 }
 
 async function proxyApi(request, url, env) {
